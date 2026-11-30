@@ -43,8 +43,9 @@ flowchart LR
 ## 🌐 No Ar (Ambiente de Produção)
 
 * **URL Pública da API (Render):** `https://smorg-api.onrender.com`
+* **Health Check:** `https://smorg-api.onrender.com/health`
 * **Documentação Interativa (Swagger UI):** `https://smorg-api.onrender.com/docs`
-* **JSON Schema (OpenAPI):** `https://smorg-api.onrender.com/openapi.json`
+* **Especificação OpenAPI (YAML):** `https://smorg-api.onrender.com/docs/documentation.yaml`
 * **Banco Gerenciado:** PostgreSQL hospedado no [Neon Serverless](https://neon.tech).
 
 > **Nota sobre o serviço Go em nuvem:** Conforme deliberado em `RUBRICAS.md §Sprint 2` e documentado na [ADR 002](docs/decisoes/0002-implantacao-nuvem.md), em plataformas gratuitas de nuvem a comunicação gRPC privada não está disponível. Por isso, a API na nuvem opera com política de *fallback* gracioso automático, mantendo-se sempre ativa. O ambiente distribuído completo com o serviço Go é executado e avaliado via `docker compose up`.

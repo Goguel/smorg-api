@@ -2,14 +2,17 @@ package com.smorg.adapters.http
 
 import com.smorg.domain.*
 import io.ktor.http.*
+import io.ktor.openapi.jsonSchema
 import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import io.ktor.server.routing.openapi.describe
+import io.ktor.utils.io.ExperimentalKtorApi
 import java.time.Instant
-import java.time.temporal.ChronoUnit
 import java.util.UUID
 
+@OptIn(ExperimentalKtorApi::class)
 fun Route.emprestimoRotas(
     repositorioEmprestimos: RepositorioDeEmprestimos,
     repositorioEquipamentos: RepositorioDeEquipamentos,
@@ -48,6 +51,19 @@ fun Route.emprestimoRotas(
             offset = offset
         )
         call.respond(HttpStatusCode.OK, emprestimos)
+    }.describe {
+        summary = "Lista empréstimos com filtros por status, usuário, equipamento e paginação"
+        parameters {
+            query("status") { schema = jsonSchema<String>() }
+            query("usuario_id") { schema = jsonSchema<String>() }
+            query("equipamento_id") { schema = jsonSchema<String>() }
+            query("page") { schema = jsonSchema<Int>() }
+            query("size") { schema = jsonSchema<Int>() }
+        }
+        responses {
+            HttpStatusCode.OK { schema = jsonSchema<List<Emprestimo>>() }
+            HttpStatusCode.BadRequest { schema = jsonSchema<Problema>() }
+        }
     }
 
     // Registrar retirada (abertura de empréstimo)
@@ -99,6 +115,15 @@ fun Route.emprestimoRotas(
         val resultado = criado.copy(equipamento = equipamento.copy(status = StatusEquipamento.EMPRESTADO))
         call.response.header(HttpHeaders.Location, "/api/v1/emprestimos/${criado.id}")
         call.respond(HttpStatusCode.Created, resultado)
+    }.describe {
+        summary = "Registra a retirada de um equipamento via NFC e calcula o prazo no serviço Go via gRPC"
+        requestBody { schema = jsonSchema<NovoEmprestimo>() }
+        responses {
+            HttpStatusCode.Created { schema = jsonSchema<Emprestimo>() }
+            HttpStatusCode.BadRequest { schema = jsonSchema<Problema>() }
+            HttpStatusCode.NotFound { schema = jsonSchema<Problema>() }
+            HttpStatusCode.Conflict { schema = jsonSchema<Problema>() }
+        }
     }
 
     // Registrar devolução
@@ -144,6 +169,15 @@ fun Route.emprestimoRotas(
         )
 
         call.respond(HttpStatusCode.OK, atualizado.copy(equipamento = eqAtualizado))
+    }.describe {
+        summary = "Registra a devolução de um equipamento emprestado via tag NFC ou ID"
+        requestBody { schema = jsonSchema<RegistrarDevolucao>() }
+        responses {
+            HttpStatusCode.OK { schema = jsonSchema<Emprestimo>() }
+            HttpStatusCode.BadRequest { schema = jsonSchema<Problema>() }
+            HttpStatusCode.NotFound { schema = jsonSchema<Problema>() }
+            HttpStatusCode.UnprocessableEntity { schema = jsonSchema<Problema>() }
+        }
     }
 
     // Consulta por ID
@@ -153,6 +187,16 @@ fun Route.emprestimoRotas(
             ?: throw EmprestimoNaoEncontrado(id.toString())
         val equipamento = repositorioEquipamentos.buscarPorId(emprestimo.equipamentoId)
         call.respond(HttpStatusCode.OK, emprestimo.copy(equipamento = equipamento))
+    }.describe {
+        summary = "Consulta os detalhes de um empréstimo pelo seu identificador UUID"
+        parameters {
+            path("id") { schema = jsonSchema<String>() }
+        }
+        responses {
+            HttpStatusCode.OK { schema = jsonSchema<Emprestimo>() }
+            HttpStatusCode.BadRequest { schema = jsonSchema<Problema>() }
+            HttpStatusCode.NotFound { schema = jsonSchema<Problema>() }
+        }
     }
 }
 
