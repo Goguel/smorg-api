@@ -17,8 +17,9 @@ class ServerTest {
             configureHttp()
             configureRouting(calculadorDePrazos = com.smorg.adapters.memoria.CalculadorDePrazosEmMemoria())
         }
-        // verify server root returns 200
+        // verify server root and /health endpoints return 200
         assertEquals(HttpStatusCode.OK, client.get("/").status)
+        assertEquals(HttpStatusCode.OK, client.get("/health").status)
     }
 
 }

@@ -24,9 +24,18 @@ fun Application.configureRouting(
     repositorioEmprestimos: RepositorioDeEmprestimos = RepositorioEmprestimosPostgres(),
     calculadorDePrazos: CalculadorDePrazos = obterCalculadorDePrazosPadrao()
 ) {
+    if (calculadorDePrazos is CalculadorDePrazosGrpc) {
+        monitor.subscribe(ApplicationStopped) { calculadorDePrazos.fechar() }
+    }
+
     routing {
         get("/") {
             call.respondText("SmOrg API ativa. Documentação Swagger disponível em /docs")
+        }
+
+        // Health check: consultado pelo Docker Compose e pela plataforma de containers (Render)
+        get("/health") {
+            call.respondText("ok")
         }
 
         route("/api/v1/equipamentos") {

@@ -56,7 +56,7 @@ services:
       servico-prazos:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-fs", "http://localhost:8080/"]
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/health"]
       interval: 5s
       timeout: 5s
       retries: 15
