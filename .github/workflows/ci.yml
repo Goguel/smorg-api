@@ -52,3 +52,44 @@ jobs:
       - name: Rodar suíte de testes do Ktor
         run: ./gradlew test --no-daemon
         working-directory: api
+
+  imagens:
+    needs: testes
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - nome: servico-prazos
+            contexto: services
+            dockerfile: services/Dockerfile
+          - nome: smorg-api
+            contexto: .
+            dockerfile: Dockerfile
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Normalizar nome do repositório para minúsculas (GHCR)
+        id: repo
+        run: echo "nome=${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Login no GitHub Container Registry (ghcr.io)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build e Push da imagem Docker (${{ matrix.nome }})
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.contexto }}
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: |
+            ghcr.io/${{ steps.repo.outputs.nome }}/${{ matrix.nome }}:${{ github.sha }}
+            ghcr.io/${{ steps.repo.outputs.nome }}/${{ matrix.nome }}:latest

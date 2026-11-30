@@ -1,0 +1,40 @@
+# Blueprint de Implantação no Render (Passo 18 — Sprint 2).
+# O banco de dados PostgreSQL é gerenciado externamente no Neon Serverless.
+#
+# Nota sobre os limites do plano gratuito do Render (RUBRICAS.md §Sprint 2 e ADR 002):
+# - Serviços privados (pserv) exigem o plano starter;
+# - Web services gratuitos não recebem tráfego pela rede privada nem encaminham gRPC HTTP/2 puro;
+# - O preDeployCommand executa o subcomando '/app/bin/api migrar' antes da troca de versão.
+# Caso o serviço Go não esteja acessível na nuvem gratuita, a API opera com degradação graciosa (fallback).
+services:
+  # Microsserviço Go de cálculo de prazos: privado na rede interna (servico-prazos:50051)
+  - type: pserv
+    name: servico-prazos
+    runtime: image
+    image:
+      url: ghcr.io/goguel/smorg-api/servico-prazos:latest
+    plan: starter
+    envVars:
+      - key: PRAZOS_PORTA
+        value: "50051"
+
+  # API Principal Ktor: pública, com health check em /health e migração Flyway automatizada
+  - type: web
+    name: smorg-api
+    runtime: image
+    image:
+      url: ghcr.io/goguel/smorg-api/smorg-api:latest
+    plan: free
+    healthCheckPath: /health
+    preDeployCommand: /app/bin/api migrar
+    envVars:
+      - key: PRAZOS_GRPC_HOST
+        value: servico-prazos:50051
+      # Segredos do banco gerenciado (Neon): preenchidos no painel da plataforma (sync: false),
+      # nunca versionados no repositório.
+      - key: STORAGE_JDBCURL
+        sync: false
+      - key: STORAGE_USER
+        sync: false
+      - key: STORAGE_PASSWORD
+        sync: false
