@@ -192,6 +192,12 @@ curl -X POST http://localhost:8080/api/v1/emprestimos/devolucao \
 
 ---
 
+## 🎥 Vídeo de Demonstração — Sprint 2
+
+* **Assista no YouTube:** [SmOrg — Entrega Final (Sprint 2)](https://youtu.be/PqgRa9eBOtQ)
+
+---
+
 ## 📄 Licença
 
 Este projeto está licenciado sob os termos da licença **MIT**. Consulte o arquivo [LICENSE](LICENSE) para obter mais informações.
